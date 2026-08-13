@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tischtennis Liga 2026</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-1:      #fcfcfb;
+    --page-plane:     #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+    --success:        #006300;
+    --critical:       #d03b3b;
+    --series-1: #2a78d6; /* Adi   - blue   */
+    --series-2: #eb6834; /* Julius- orange */
+    --series-3: #1baf7a; /* Benny - aqua   */
+    --series-4: #eda100; /* Ricky - yellow */
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-1:      #1a1a19;
+      --page-plane:     #0d0d0d;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --gridline:       #2c2c2a;
+      --baseline:       #383835;
+      --border:         rgba(255,255,255,0.10);
+      --success:        #0ca30c;
+      --critical:       #e66767;
+      --series-1: #3987e5;
+      --series-2: #d95926;
+      --series-3: #199e70;
+      --series-4: #c98500;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --surface-1:      #1a1a19;
+    --page-plane:     #0d0d0d;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --gridline:       #2c2c2a;
+    --baseline:       #383835;
+    --border:         rgba(255,255,255,0.10);
+    --success:        #0ca30c;
+    --critical:       #e66767;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page-plane);
+    color: var(--text-primary);
+  }
+  .app {
+    max-width: 720px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: var(--surface-1);
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 20px 20px 0 20px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  header h1 {
+    font-size: 20px;
+    margin: 0 0 4px 0;
+  }
+  header .theme-toggle {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .subtitle { color: var(--text-secondary); font-size: 13px; margin: 0 0 12px 0; }
+
+  .sync-banner {
+    margin: 0 20px 14px 20px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+  }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .sync-dot.ok { background: var(--success); }
+  .sync-dot.warn { background: var(--text-muted); }
+  .sync-dot.err { background: var(--critical); }
+  .sync-banner .refresh-link {
+    margin-left: auto;
+    color: var(--series-1);
+    cursor: pointer;
+    background: none;
+    border: none;
+    font-size: 12px;
+    font-family: inherit;
+    padding: 0;
+  }
+
+  nav.tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--gridline);
+  }
+  nav.tabs button {
+    flex: 1;
+    padding: 10px 6px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    font-family: inherit;
+  }
+  nav.tabs button.active {
+    color: var(--text-primary);
+    border-bottom-color: var(--series-1);
+    font-weight: 600;
+  }
+
+  main { padding: 16px 20px 40px 20px; flex: 1; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  h2 { font-size: 15px; margin: 0 0 12px 0; color: var(--text-primary); }
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 16px;
+  }
+
+  /* Rangliste table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 6px; }
+  thead th {
+    color: var(--text-muted);
+    font-weight: 500;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    border-bottom: 1px solid var(--gridline);
+  }
+  tbody tr { border-bottom: 1px solid var(--gridline); }
+  tbody tr:last-child { border-bottom: none; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--gridline);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    margin-right: 8px;
+  }
+  .player-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+
+  /* Bar chart */
+  .chart-wrap { position: relative; }
+  svg.barchart { width: 100%; height: 180px; overflow: visible; }
+  .bar-label {
+    fill: var(--text-secondary);
+    font-size: 11px;
+  }
+  .bar-value {
+    fill: var(--text-primary);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .gridline { stroke: var(--gridline); stroke-width: 1; }
+  .baseline { stroke: var(--baseline); stroke-width: 1; }
+  .tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--text-primary);
+    color: var(--surface-1);
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transform: translate(-50%, -110%);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.1s;
+  }
+
+  /* Form */
+  label { display: block; font-size: 12px; color: var(--text-secondary); margin: 12px 0 4px 0; }
+  label:first-child { margin-top: 0; }
+  select, input[type="number"], input[type="text"] {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-1);
+    color: var(--text-primary);
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .set-row { display: flex; gap: 12px; align-items: flex-end; }
+  .set-row > div { flex: 1; }
+  button.primary {
+    width: 100%;
+    margin-top: 18px;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: var(--series-1);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .form-error {
+    color: var(--critical);
+    font-size: 12px;
+    margin-top: 10px;
+    min-height: 16px;
+  }
+  .form-success {
+    color: var(--success);
+    font-size: 12px;
+    margin-top: 10px;
+    min-height: 16px;
+  }
+
+  /* Historie */
+  .match-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--gridline);
+    font-size: 13px;
+  }
+  .match-row:last-child { border-bottom: none; }
+  .match-players { display: flex; flex-direction: column; gap: 2px; }
+  .match-date { color: var(--text-muted); font-size: 11px; }
+  .match-score {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .winner { color: var(--success); }
+  .empty-state { color: var(--text-muted); font-size: 13px; text-align: center; padding: 24px 0; }
+
+  /* Spieler */
+  .player-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--gridline);
+  }
+  .player-card:last-child { border-bottom: none; }
+  .player-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 12px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .player-meta { display: flex; flex-direction: column; }
+  .player-name { font-size: 13px; font-weight: 600; }
+  .player-sub { font-size: 11px; color: var(--text-muted); }
+  .status-pill {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--success);
+    background: rgba(12,163,12,0.12);
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+
+  footer {
+    padding: 12px 20px 24px 20px;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="app">
+  <header>
+    <div>
+      <h1>🏓 Tischtennis Liga 2026</h1>
+      <p class="subtitle">4 Spieler · Einzel · Saison 2026</p>
+    </div>
+    <button class="theme-toggle" id="themeToggle">Dark Mode</button>
+  </header>
+
+  <div class="sync-banner" id="syncBanner">
+    <span class="sync-dot warn" id="syncDot"></span>
+    <span id="syncText">Lokaler Demo-Modus (keine Speicherung)</span>
+    <button class="refresh-link" id="refreshBtn">Aktualisieren</button>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-view="rangliste">Rangliste</button>
+    <button class="tab-btn" data-view="neuesmatch">Neues Match</button>
+    <button class="tab-btn" data-view="historie">Historie</button>
+    <button class="tab-btn" data-view="spieler">Spieler</button>
+  </nav>
+
+  <main>
+    <!-- RANGLISTE -->
+    <section class="view active" id="view-rangliste">
+      <div class="card">
+        <h2>Punkte pro Spieler</h2>
+        <div class="chart-wrap">
+          <svg class="barchart" id="barchart"></svg>
+          <div class="tooltip" id="chartTooltip"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Tabelle</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Platz</th>
+              <th>Spieler</th>
+              <th class="num">Sp.</th>
+              <th class="num">Siege</th>
+              <th class="num">Satz-Diff</th>
+              <th class="num">Punkte</th>
+            </tr>
+          </thead>
+          <tbody id="ranglisteBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- NEUES MATCH -->
+    <section class="view" id="view-neuesmatch">
+      <div class="card">
+        <h2>Ergebnis eintragen</h2>
+        <label for="playerA">Spieler A</label>
+        <select id="playerA"></select>
+
+        <label for="playerB">Spieler B</label>
+        <select id="playerB"></select>
+
+        <div class="set-row">
+          <div>
+            <label for="setsA">Sätze Spieler A</label>
+            <input type="number" id="setsA" min="0" max="3" value="0">
+          </div>
+          <div>
+            <label for="setsB">Sätze Spieler B</label>
+            <input type="number" id="setsB" min="0" max="3" value="0">
+          </div>
+        </div>
+
+        <label for="matchDate">Datum</label>
+        <input type="text" id="matchDate">
+
+        <div class="form-error" id="formError"></div>
+        <div class="form-success" id="formSuccess"></div>
+        <button class="primary" id="submitMatch">Match speichern</button>
+      </div>
+    </section>
+
+    <!-- HISTORIE -->
+    <section class="view" id="view-historie">
+      <div class="card">
+        <h2>Match-Historie</h2>
+        <div id="historieList"></div>
+      </div>
+    </section>
+
+    <!-- SPIELER -->
+    <section class="view" id="view-spieler">
+      <div class="card">
+        <h2>Spieler</h2>
+        <div id="spielerList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>basierend auf dem AppSheet-Blueprint &amp; der Spielerliste aus Drive</footer>
+</div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ============================================================
+  // KONFIGURATION
+  // Web-App-URL aus dem Google Apps Script hier einfügen, z.B.:
+  // "https://script.google.com/macros/s/AKfycb.../exec"
+  // Leer lassen = App läuft im lokalen Demo-Modus ohne Speicherung.
+  // ============================================================
+  var API_URL = "";
+
+  var PALETTE = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)"];
+
+  // Lokale Demo-Daten (werden beim Start durch API-Daten ersetzt, falls API_URL gesetzt ist)
+  var players = [
+    { name: "Adi",    kuerzel: "ADI", status: "Aktiv" },
+    { name: "Julius", kuerzel: "JUL", status: "Aktiv" },
+    { name: "Benny",  kuerzel: "BEN", status: "Aktiv" },
+    { name: "Ricky",  kuerzel: "RIC", status: "Aktiv" }
+  ];
+
+  var matches = [
+    { matchId: "E-001", datum: "2026-08-01", spielerA: "Adi", spielerB: "Julius", saetzeA: 3, saetzeB: 1 },
+    { matchId: "E-002", datum: "2026-08-02", spielerA: "Benny", spielerB: "Ricky", saetzeA: 2, saetzeB: 3 }
+  ];
+
+  assignColors();
+
+  function assignColors() {
+    players.forEach(function (p, i) { p.color = PALETTE[i % PALETTE.length]; });
+  }
+
+  function playerByName(name) {
+    for (var i = 0; i < players.length; i++) if (players[i].name === name) return players[i];
+    return null;
+  }
+
+  // ---------- Sync banner ----------
+  function setBanner(state, text) {
+    var dot = document.getElementById("syncDot");
+    var label = document.getElementById("syncText");
+    dot.className = "sync-dot " + state;
+    label.textContent = text;
+  }
+
+  function refreshBannerDefault() {
+    if (!API_URL) {
+      setBanner("warn", "Lokaler Demo-Modus (keine Speicherung)");
+    } else {
+      setBanner("ok", "Verbunden mit Google Sheet");
+    }
+  }
+
+  // ---------- API ----------
+  function loadFromApi() {
+    if (!API_URL) return Promise.resolve();
+    setBanner("warn", "Lade Daten…");
+    return fetch(API_URL)
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (data.error) throw new Error(data.error);
+        players = data.players.map(function (p, i) { return { name: p.name, kuerzel: p.kuerzel, status: p.status, color: PALETTE[i % PALETTE.length] }; });
+        matches = data.matches;
+        refreshBannerDefault();
+      })
+      .catch(function (err) {
+        setBanner("err", "Fehler beim Laden – zeige zuletzt geladene Daten");
+        console.error(err);
+      });
+  }
+
+  function postMatch(payload) {
+    if (!API_URL) {
+      // Lokaler Demo-Modus: einfach im Speicher ablegen
+      var existing = matches.length;
+      var sieger = payload.saetzeA > payload.saetzeB ? payload.spielerA : payload.spielerB;
+      matches.push({
+        matchId: "E-" + String(existing + 1).padStart(3, "0"),
+        datum: payload.datum, spielerA: payload.spielerA, spielerB: payload.spielerB,
+        saetzeA: payload.saetzeA, saetzeB: payload.saetzeB, sieger: sieger
+      });
+      return Promise.resolve({ ok: true });
+    }
+    return fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" }, // text/plain vermeidet CORS-Preflight bei Apps Script
+      body: JSON.stringify(payload)
+    })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (data.error) throw new Error(data.error);
+        players = data.players.map(function (p, i) { return { name: p.name, kuerzel: p.kuerzel, status: p.status, color: PALETTE[i % PALETTE.length] }; });
+        matches = data.matches;
+        return data;
+      });
+  }
+
+  // ---------- Derived: Rangliste ----------
+  function computeStandings() {
+    var stats = {};
+    players.forEach(function (p) {
+      stats[p.name] = { player: p, spiele: 0, siege: 0, satzDiff: 0, punkte: 0 };
+    });
+    matches.forEach(function (m) {
+      if (!stats[m.spielerA] || !stats[m.spielerB]) return;
+      var sa = Number(m.saetzeA), sb = Number(m.saetzeB);
+      stats[m.spielerA].spiele++; stats[m.spielerB].spiele++;
+      stats[m.spielerA].satzDiff += (sa - sb);
+      stats[m.spielerB].satzDiff += (sb - sa);
+      if (sa > sb) { stats[m.spielerA].siege++; stats[m.spielerA].punkte += 3; }
+      else if (sb > sa) { stats[m.spielerB].siege++; stats[m.spielerB].punkte += 3; }
+    });
+    var arr = Object.keys(stats).map(function (k) { return stats[k]; });
+    arr.sort(function (x, y) {
+      if (y.punkte !== x.punkte) return y.punkte - x.punkte;
+      if (y.satzDiff !== x.satzDiff) return y.satzDiff - x.satzDiff;
+      return y.siege - x.siege;
+    });
+    return arr;
+  }
+
+  // ---------- Tabs ----------
+  var tabButtons = document.querySelectorAll(".tab-btn");
+  tabButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      tabButtons.forEach(function (b) { b.classList.remove("active"); });
+      document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
+      btn.classList.add("active");
+      document.getElementById("view-" + btn.dataset.view).classList.add("active");
+      if (btn.dataset.view === "rangliste") renderChart();
+    });
+  });
+
+  // ---------- Rangliste ----------
+  function renderRangliste() {
+    var standings = computeStandings();
+    var tbody = document.getElementById("ranglisteBody");
+    tbody.innerHTML = "";
+    standings.forEach(function (s, idx) {
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        '<td><span class="rank-badge">' + (idx + 1) + '</span></td>' +
+        '<td><span class="player-dot" style="background:' + s.player.color + '"></span>' + s.player.name + '</td>' +
+        '<td class="num">' + s.spiele + '</td>' +
+        '<td class="num">' + s.siege + '</td>' +
+        '<td class="num">' + (s.satzDiff > 0 ? "+" + s.satzDiff : s.satzDiff) + '</td>' +
+        '<td class="num">' + s.punkte + '</td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ---------- Bar chart ----------
+  function renderChart() {
+    var standings = computeStandings();
+    var svg = document.getElementById("barchart");
+    var tooltip = document.getElementById("chartTooltip");
+    var w = svg.clientWidth || 640;
+    var h = 180;
+    var padLeft = 28, padBottom = 24, padTop = 10;
+    var plotW = w - padLeft - 10;
+    var plotH = h - padBottom - padTop;
+    var maxVal = Math.max(3, Math.max.apply(null, standings.map(function (s) { return s.punkte; })));
+    var niceMax = Math.ceil(maxVal / 3) * 3;
+    var n = Math.max(1, standings.length);
+    var slot = plotW / n;
+    var barW = Math.min(40, slot * 0.5);
+
+    var svgns = "http://www.w3.org/2000/svg";
+    svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    svg.innerHTML = "";
+
+    [0, 0.5, 1].forEach(function (frac) {
+      var y = padTop + plotH * (1 - frac);
+      var line = document.createElementNS(svgns, "line");
+      line.setAttribute("x1", padLeft); line.setAttribute("x2", w - 10);
+      line.setAttribute("y1", y); line.setAttribute("y2", y);
+      line.setAttribute("class", frac === 0 ? "baseline" : "gridline");
+      svg.appendChild(line);
+      var lbl = document.createElementNS(svgns, "text");
+      lbl.setAttribute("x", padLeft - 6); lbl.setAttribute("y", y + 3);
+      lbl.setAttribute("text-anchor", "end");
+      lbl.setAttribute("class", "bar-label");
+      lbl.textContent = Math.round(niceMax * frac);
+      svg.appendChild(lbl);
+    });
+
+    standings.forEach(function (s, i) {
+      var cx = padLeft + slot * i + slot / 2;
+      var barH = niceMax > 0 ? (s.punkte / niceMax) * plotH : 0;
+      var y = padTop + plotH - barH;
+
+      var rect = document.createElementNS(svgns, "rect");
+      rect.setAttribute("x", cx - barW / 2);
+      rect.setAttribute("y", y);
+      rect.setAttribute("width", barW);
+      rect.setAttribute("height", Math.max(barH, 2));
+      rect.setAttribute("rx", 4);
+      rect.setAttribute("fill", getComputedColor(s.player.color));
+      rect.style.cursor = "pointer";
+
+      rect.addEventListener("mousemove", function (evt) {
+        var rectBounds = svg.getBoundingClientRect();
+        tooltip.style.left = (evt.clientX - rectBounds.left) + "px";
+        tooltip.style.top = (evt.clientY - rectBounds.top) + "px";
+        tooltip.style.opacity = "1";
+        tooltip.textContent = s.player.name + " · " + s.punkte + " Punkte";
+      });
+      rect.addEventListener("mouseleave", function () { tooltip.style.opacity = "0"; });
+
+      svg.appendChild(rect);
+
+      var label = document.createElementNS(svgns, "text");
+      label.setAttribute("x", cx);
+      label.setAttribute("y", h - 6);
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("class", "bar-label");
+      label.textContent = s.player.name;
+      svg.appendChild(label);
+
+      var valueLbl = document.createElementNS(svgns, "text");
+      valueLbl.setAttribute("x", cx);
+      valueLbl.setAttribute("y", y - 6);
+      valueLbl.setAttribute("text-anchor", "middle");
+      valueLbl.setAttribute("class", "bar-value");
+      valueLbl.textContent = s.punkte;
+      svg.appendChild(valueLbl);
+    });
+  }
+
+  function getComputedColor(varExpr) {
+    var name = varExpr.replace("var(", "").replace(")", "");
+    return getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(name).trim();
+  }
+
+  // ---------- Neues Match Form ----------
+  var selA = document.getElementById("playerA");
+  var selB = document.getElementById("playerB");
+  function renderPlayerSelects() {
+    var prevA = selA.value, prevB = selB.value;
+    selA.innerHTML = ""; selB.innerHTML = "";
+    players.forEach(function (p) {
+      var oA = document.createElement("option"); oA.value = p.name; oA.textContent = p.name;
+      var oB = document.createElement("option"); oB.value = p.name; oB.textContent = p.name;
+      selA.appendChild(oA); selB.appendChild(oB);
+    });
+    if (players.some(function (p) { return p.name === prevA; })) selA.value = prevA;
+    if (players.some(function (p) { return p.name === prevB; })) selB.value = prevB;
+    else if (players.length > 1) selB.selectedIndex = 1;
+  }
+
+  var dateInput = document.getElementById("matchDate");
+  dateInput.value = new Date().toISOString().slice(0, 10);
+
+  var submitBtn = document.getElementById("submitMatch");
+  submitBtn.addEventListener("click", function () {
+    var errorEl = document.getElementById("formError");
+    var successEl = document.getElementById("formSuccess");
+    errorEl.textContent = ""; successEl.textContent = "";
+
+    var a = selA.value, b = selB.value;
+    var setsA = parseInt(document.getElementById("setsA").value, 10);
+    var setsB = parseInt(document.getElementById("setsB").value, 10);
+    var date = dateInput.value;
+
+    if (a === b) { errorEl.textContent = "Spieler A und Spieler B müssen unterschiedlich sein."; return; }
+    if (isNaN(setsA) || isNaN(setsB) || setsA < 0 || setsA > 3 || setsB < 0 || setsB > 3) {
+      errorEl.textContent = "Sätze müssen zwischen 0 und 3 liegen."; return;
+    }
+    var oneReachesThree = (setsA === 3 || setsB === 3);
+    var bothThree = (setsA === 3 && setsB === 3);
+    if (!oneReachesThree || bothThree) {
+      errorEl.textContent = "Ein Spieler muss exakt 3 Gewinnsätze erreichen!"; return;
+    }
+    if (!date) { errorEl.textContent = "Bitte ein Datum wählen."; return; }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Speichere…";
+
+    postMatch({ spielerA: a, spielerB: b, saetzeA: setsA, saetzeB: setsB, datum: date })
+      .then(function () {
+        successEl.textContent = "Match gespeichert.";
+        document.getElementById("setsA").value = 0;
+        document.getElementById("setsB").value = 0;
+        renderAll();
+      })
+      .catch(function (err) {
+        errorEl.textContent = "Konnte nicht gespeichert werden: " + err.message;
+      })
+      .finally(function () {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Match speichern";
+      });
+  });
+
+  // ---------- Historie ----------
+  function renderHistorie() {
+    var list = document.getElementById("historieList");
+    list.innerHTML = "";
+    if (matches.length === 0) {
+      list.innerHTML = '<div class="empty-state">Noch keine Matches erfasst.</div>';
+      return;
+    }
+    var sorted = matches.slice().sort(function (x, y) { return String(y.datum).localeCompare(String(x.datum)); });
+    sorted.forEach(function (m) {
+      var aWon = Number(m.saetzeA) > Number(m.saetzeB);
+      var row = document.createElement("div");
+      row.className = "match-row";
+      row.innerHTML =
+        '<div class="match-players">' +
+          '<div><span class="' + (aWon ? "winner" : "") + '">' + m.spielerA + '</span> vs ' +
+               '<span class="' + (!aWon ? "winner" : "") + '">' + m.spielerB + '</span></div>' +
+          '<div class="match-date">' + m.datum + '</div>' +
+        '</div>' +
+        '<div class="match-score">' + m.saetzeA + ' : ' + m.saetzeB + '</div>';
+      list.appendChild(row);
+    });
+  }
+
+  // ---------- Spieler ----------
+  function renderSpieler() {
+    var list = document.getElementById("spielerList");
+    list.innerHTML = "";
+    var standings = computeStandings();
+    players.forEach(function (p) {
+      var s = standings.filter(function (x) { return x.player.name === p.name; })[0];
+      var punkte = s ? s.punkte : 0;
+      var card = document.createElement("div");
+      card.className = "player-card";
+      card.innerHTML =
+        '<div class="player-avatar" style="background:' + getComputedColor(p.color) + '">' + p.kuerzel.slice(0, 2) + '</div>' +
+        '<div class="player-meta">' +
+          '<div class="player-name">' + p.name + '</div>' +
+          '<div class="player-sub">' + p.kuerzel + ' · ' + punkte + ' Punkte</div>' +
+        '</div>' +
+        '<div class="status-pill">' + p.status + '</div>';
+      list.appendChild(card);
+    });
+  }
+
+  function renderAll() {
+    renderPlayerSelects();
+    renderRangliste();
+    renderChart();
+    renderHistorie();
+    renderSpieler();
+  }
+
+  // ---------- Theme toggle ----------
+  var themeToggle = document.getElementById("themeToggle");
+  var root = document.documentElement;
+  themeToggle.addEventListener("click", function () {
+    var current = root.getAttribute("data-theme");
+    if (current === "dark") { root.setAttribute("data-theme", "light"); themeToggle.textContent = "Dark Mode"; }
+    else { root.setAttribute("data-theme", "dark"); themeToggle.textContent = "Light Mode"; }
+    renderChart();
+  });
+
+  // ---------- Refresh ----------
+  document.getElementById("refreshBtn").addEventListener("click", function () {
+    loadFromApi().then(renderAll);
+  });
+
+  // ---------- Init ----------
+  refreshBannerDefault();
+  renderAll();
+  loadFromApi().then(renderAll);
+  window.addEventListener("resize", renderChart);
+})();
+</script>
+</body>
+</html>
