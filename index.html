@@ -275,6 +275,9 @@ select, input[type="number"], input[type="text"] {
   font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
   padding: 2px 7px; border-radius: 5px; background: var(--surface-2); color: var(--text-muted); margin-right: 6px;
 }
+.date-time-row { display: flex; gap: 10px; margin-top: 12px; }
+.date-time-row > div { flex: 1; }
+.date-time-row label { margin-top: 0; }
 .sets-block { margin-top: 14px; }
 .sets-block-title { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; font-weight: 600; }
 .set-line { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -415,10 +418,10 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
     <section class="view" id="view-ewige">
       <div class="card">
         <h2>Ewige Tabelle · Ø Ballpunkte</h2>
-        <p class="card-hint">Durchschnittlich erzielte Punkte pro Spiel über die ganze Saison – Einzel und Doppel zusammen. Im Doppel zählt das Team-Ergebnis für beide Spieler individuell, ein schwächerer Partner zieht die eigene Quote nicht runter.</p>
+        <p class="card-hint">Durchschnittlich erzielte Punkte pro Spiel über die ganze Saison – Einzel und Doppel zusammen. Im Doppel zählt das Team-Ergebnis für beide Spieler individuell, ein schwächerer Partner zieht die eigene Quote nicht runter. Hinweis: Spiele bis 11 und bis 21 Punkte fließen hier gemischt in den Punkteschnitt ein – falls ihr das getrennt sehen wollt, sag Bescheid.</p>
         <table>
           <thead>
-            <tr><th>Platz</th><th>Spieler</th><th class="num">Sp.</th><th class="num">Ø eigene</th><th class="num">Ø Gegner</th><th class="num">Ø Diff.</th></tr>
+            <tr><th>Platz</th><th>Spieler</th><th class="num">Sp.</th><th class="num">Siege</th><th class="num">Ø eigene</th><th class="num">Ø Gegner</th><th class="num">Ø Diff.</th></tr>
           </thead>
           <tbody id="ewigeBody"></tbody>
         </table>
@@ -434,6 +437,11 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
         <div class="mode-toggle" id="modeToggle">
           <button type="button" class="mode-btn active" data-mode="einzel">Einzel</button>
           <button type="button" class="mode-btn" data-mode="doppel">Doppel</button>
+        </div>
+
+        <div class="mode-toggle" id="zielToggle">
+          <button type="button" class="mode-btn" data-ziel="11">Bis 11</button>
+          <button type="button" class="mode-btn active" data-ziel="21">Bis 21</button>
         </div>
 
         <div id="einzelFields">
@@ -464,8 +472,16 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
           <div class="sets-block-title">Satzergebnisse (Ballpunkte, z.B. 21:10) – nicht gespielte Sätze leer lassen</div>
           <div id="setsContainer"></div>
         </div>
-        <label for="matchDate">Datum</label>
-        <input type="text" id="matchDate">
+        <div class="date-time-row">
+          <div>
+            <label for="matchDate">Datum</label>
+            <input type="date" id="matchDate">
+          </div>
+          <div>
+            <label for="matchTime">Uhrzeit</label>
+            <input type="time" id="matchTime">
+          </div>
+        </div>
         <div class="form-error" id="formError"></div>
         <div class="form-success" id="formSuccess"></div>
         <button class="primary" id="submitMatch">Match speichern</button>
@@ -518,9 +534,9 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
   // KONFIGURATION
   // ============================================================
   var API_URL = "https://script.google.com/macros/s/AKfycbzW8eluozNVc_ytrJfmYHc8VPdSCzurw2gMl-_Ew--PdNOfDv4hpZGU1W2FOfdYxkiA/exec";
-  var SET_WIN_POINTS = 21;
   var MAX_SETS = 5;
   var X_LIMIT = 3; // bei diesem Stand: Bier fällig
+  var currentZiel = 21; // 11 oder 21 - wird über den Umschalter gesetzt
 
   var PALETTE = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)"];
 
@@ -532,11 +548,11 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
   ];
 
   var einzelMatches = [
-    { matchId: "E-001", datum: "2026-08-01", spielerA: "Adi", spielerB: "Julius", saetzeA: 3, saetzeB: 1, satzErgebnisse: "21:10,19:21,21:15,21:12" },
-    { matchId: "E-002", datum: "2026-08-02", spielerA: "Benny", spielerB: "Ricky", saetzeA: 2, saetzeB: 3, satzErgebnisse: "21:19,18:21,21:23,21:16,17:21" }
+    { matchId: "E-001", datum: "2026-08-01", uhrzeit: "19:30", zielpunkte: 21, spielerA: "Adi", spielerB: "Julius", saetzeA: 3, saetzeB: 1, satzErgebnisse: "21:10,19:21,21:15,21:12" },
+    { matchId: "E-002", datum: "2026-08-02", uhrzeit: "20:00", zielpunkte: 11, spielerA: "Benny", spielerB: "Ricky", saetzeA: 2, saetzeB: 3, satzErgebnisse: "11:9,8:11,11:13,11:6,7:11" }
   ];
   var doppelMatches = [
-    { matchId: "D-001", datum: "2026-08-14", team1A: "Adi", team1B: "Benny", team2A: "Julius", team2B: "Ricky", saetzeT1: 3, saetzeT2: 1, satzErgebnisse: "21:15,19:21,21:17,21:14" }
+    { matchId: "D-001", datum: "2026-08-14", uhrzeit: "20:15", zielpunkte: 21, team1A: "Adi", team1B: "Benny", team2A: "Julius", team2B: "Ricky", saetzeT1: 3, saetzeT2: 1, satzErgebnisse: "21:15,19:21,21:17,21:14" }
   ];
 
   // eingeloest: false = offen (zählt für Bier-Stand)
@@ -556,11 +572,18 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
       return { a: Number(parts[0]), b: Number(parts[1]) };
     }).filter(function (s) { return !isNaN(s.a) && !isNaN(s.b); });
   }
-  function isValidSetScore(a, b) {
+  function isValidSetScore(a, b, ziel) {
     var hi = Math.max(a, b), lo = Math.min(a, b);
-    if (hi < SET_WIN_POINTS) return false;
+    if (hi < ziel) return false;
     if (hi - lo < 2) return false;
     return true;
+  }
+  // "2026-08-20" -> "20.08.2026"
+  function formatDatumDE(iso) {
+    if (!iso) return "";
+    var parts = String(iso).split("-");
+    if (parts.length !== 3) return String(iso);
+    return parts[2] + "." + parts[1] + "." + parts[0];
   }
   function deriveFromSaetze(saetzeArr) {
     var setsA = 0, setsB = 0, ptsA = 0, ptsB = 0;
@@ -626,7 +649,8 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
       var sieger = derived.setsA === derived.setsB ? "" : (derived.setsA > derived.setsB ? payload.spielerA : payload.spielerB);
       einzelMatches.push({
         matchId: "E-" + String(existing + 1).padStart(3, "0"),
-        datum: payload.datum, spielerA: payload.spielerA, spielerB: payload.spielerB,
+        datum: payload.datum, uhrzeit: payload.uhrzeit, zielpunkte: payload.zielpunkte,
+        spielerA: payload.spielerA, spielerB: payload.spielerB,
         saetzeA: derived.setsA, saetzeB: derived.setsB,
         satzErgebnisse: payload.satzErgebnisse, sieger: sieger
       });
@@ -642,7 +666,8 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
       var derived = deriveFromSaetze(parseSaetze(payload.satzErgebnisse));
       doppelMatches.push({
         matchId: "D-" + String(existing + 1).padStart(3, "0"),
-        datum: payload.datum, team1A: payload.team1A, team1B: payload.team1B,
+        datum: payload.datum, uhrzeit: payload.uhrzeit, zielpunkte: payload.zielpunkte,
+        team1A: payload.team1A, team1B: payload.team1B,
         team2A: payload.team2A, team2B: payload.team2B,
         saetzeT1: derived.setsA, saetzeT2: derived.setsB,
         satzErgebnisse: payload.satzErgebnisse
@@ -698,7 +723,7 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
   // gutgeschrieben - ein schwächerer Partner zieht die eigene Quote so nicht runter.
   function computeEwigeTabelle() {
     var stats = {};
-    players.forEach(function (p) { stats[p.name] = { player: p, spiele: 0, eigenePkt: 0, gegnerPkt: 0, spieleEinzel: 0, spieleDoppel: 0 }; });
+    players.forEach(function (p) { stats[p.name] = { player: p, spiele: 0, siege: 0, eigenePkt: 0, gegnerPkt: 0, spieleEinzel: 0, spieleDoppel: 0 }; });
 
     einzelMatches.forEach(function (m) {
       if (!stats[m.spielerA] || !stats[m.spielerB]) return;
@@ -707,6 +732,8 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
       var derived = deriveFromSaetze(saetze);
       stats[m.spielerA].spiele++; stats[m.spielerA].spieleEinzel++; stats[m.spielerA].eigenePkt += derived.ptsA; stats[m.spielerA].gegnerPkt += derived.ptsB;
       stats[m.spielerB].spiele++; stats[m.spielerB].spieleEinzel++; stats[m.spielerB].eigenePkt += derived.ptsB; stats[m.spielerB].gegnerPkt += derived.ptsA;
+      if (derived.setsA > derived.setsB) stats[m.spielerA].siege++;
+      else if (derived.setsB > derived.setsA) stats[m.spielerB].siege++;
     });
 
     doppelMatches.forEach(function (m) {
@@ -716,9 +743,11 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
       var derived = deriveFromSaetze(saetze); // a = Team1, b = Team2
       [m.team1A, m.team1B].forEach(function (name) {
         stats[name].spiele++; stats[name].spieleDoppel++; stats[name].eigenePkt += derived.ptsA; stats[name].gegnerPkt += derived.ptsB;
+        if (derived.setsA > derived.setsB) stats[name].siege++;
       });
       [m.team2A, m.team2B].forEach(function (name) {
         stats[name].spiele++; stats[name].spieleDoppel++; stats[name].eigenePkt += derived.ptsB; stats[name].gegnerPkt += derived.ptsA;
+        if (derived.setsB > derived.setsA) stats[name].siege++;
       });
     });
 
@@ -777,7 +806,7 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
     var tbody = document.getElementById("ewigeBody");
     tbody.innerHTML = "";
     if (arr.every(function (s) { return s.spiele === 0; })) {
-      tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">Noch keine Matches mit Satzergebnissen erfasst.</div></td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state">Noch keine Matches mit Satzergebnissen erfasst.</div></td></tr>';
       return;
     }
     arr.forEach(function (s, idx) {
@@ -786,6 +815,7 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
         '<td><span class="rank-badge">' + (idx + 1) + '</span></td>' +
         '<td><span class="player-dot" style="background:' + s.player.color + '"></span>' + s.player.name + '</td>' +
         '<td class="num">' + s.spiele + '</td>' +
+        '<td class="num">' + s.siege + '</td>' +
         '<td class="num">' + s.avgEigen.toFixed(1) + '</td>' +
         '<td class="num">' + s.avgGegner.toFixed(1) + '</td>' +
         '<td class="num">' + (s.avgDiff > 0 ? "+" : "") + s.avgDiff.toFixed(1) + '</td>';
@@ -907,6 +937,14 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
     });
   });
 
+  document.querySelectorAll("#zielToggle .mode-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      currentZiel = parseInt(btn.dataset.ziel, 10);
+      document.querySelectorAll("#zielToggle .mode-btn").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+    });
+  });
+
   var setsContainer = document.getElementById("setsContainer");
   function renderSetInputs() {
     setsContainer.innerHTML = "";
@@ -934,7 +972,7 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
       if (rawA === "" || rawB === "") return { error: "Satz " + (i + 1) + ": bitte beide Punktzahlen eintragen oder beide leer lassen." };
       var a = parseInt(rawA, 10), b = parseInt(rawB, 10);
       if (isNaN(a) || isNaN(b) || a < 0 || b < 0) return { error: "Satz " + (i + 1) + ": ungültige Punktzahl." };
-      if (!isValidSetScore(a, b)) return { error: "Satz " + (i + 1) + ": kein gültiges Ergebnis (Sieger braucht mind. " + SET_WIN_POINTS + " Punkte und 2 Punkte Vorsprung)." };
+      if (!isValidSetScore(a, b, currentZiel)) return { error: "Satz " + (i + 1) + ": kein gültiges Ergebnis (Sieger braucht mind. " + currentZiel + " Punkte und 2 Punkte Vorsprung)." };
       saetze.push({ a: a, b: b });
     }
     if (saetze.length === 0) return { error: "Bitte mindestens die Ergebnisse der gespielten Sätze eintragen." };
@@ -942,7 +980,13 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
   }
 
   var dateInput = document.getElementById("matchDate");
-  dateInput.value = new Date().toISOString().slice(0, 10);
+  var timeInput = document.getElementById("matchTime");
+  function resetDateTimeInputs() {
+    var now = new Date();
+    dateInput.value = now.toISOString().slice(0, 10);
+    timeInput.value = now.toTimeString().slice(0, 5);
+  }
+  resetDateTimeInputs();
 
   var submitBtn = document.getElementById("submitMatch");
   submitBtn.addEventListener("click", function () {
@@ -951,7 +995,9 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
     errorEl.textContent = ""; successEl.textContent = "";
 
     var date = dateInput.value;
+    var time = timeInput.value;
     if (!date) { errorEl.textContent = "Bitte ein Datum wählen."; return; }
+    if (!time) { errorEl.textContent = "Bitte eine Uhrzeit wählen."; return; }
 
     var parsed = readSetsFromForm();
     if (parsed.error) { errorEl.textContent = parsed.error; return; }
@@ -962,14 +1008,14 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
     if (currentMode === "einzel") {
       var a = selA.value, b = selB.value;
       if (a === b) { errorEl.textContent = "Spieler A und Spieler B müssen unterschiedlich sein."; return; }
-      promise = postEinzelMatch({ spielerA: a, spielerB: b, satzErgebnisse: satzErgebnisse, datum: date });
+      promise = postEinzelMatch({ spielerA: a, spielerB: b, satzErgebnisse: satzErgebnisse, datum: date, uhrzeit: time, zielpunkte: currentZiel });
       successMsg = "Einzel-Match gespeichert.";
     } else {
       var t1a = selT1A.value, t1b = selT1B.value, t2a = selT2A.value, t2b = selT2B.value;
       var alle = [t1a, t1b, t2a, t2b];
       var eindeutig = alle.filter(function (v, i) { return alle.indexOf(v) === i; });
       if (eindeutig.length !== 4) { errorEl.textContent = "Bitte 4 unterschiedliche Spieler für Team 1 und Team 2 auswählen."; return; }
-      promise = postDoppelMatch({ team1A: t1a, team1B: t1b, team2A: t2a, team2B: t2b, satzErgebnisse: satzErgebnisse, datum: date });
+      promise = postDoppelMatch({ team1A: t1a, team1B: t1b, team2A: t2a, team2B: t2b, satzErgebnisse: satzErgebnisse, datum: date, uhrzeit: time, zielpunkte: currentZiel });
       successMsg = "Doppel-Match gespeichert.";
     }
 
@@ -980,6 +1026,7 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
       .then(function () {
         successEl.textContent = successMsg;
         renderSetInputs();
+        resetDateTimeInputs();
         renderAll();
       })
       .catch(function (err) { errorEl.textContent = "Konnte nicht gespeichert werden: " + err.message; })
@@ -993,7 +1040,7 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
     var combined = [];
     einzelMatches.forEach(function (m) {
       combined.push({
-        datum: m.datum, typ: "Einzel",
+        datum: m.datum, uhrzeit: m.uhrzeit, zielpunkte: m.zielpunkte, typ: "Einzel",
         nameA: m.spielerA, nameB: m.spielerB,
         saetzeA: m.saetzeA, saetzeB: m.saetzeB,
         satzErgebnisse: m.satzErgebnisse
@@ -1001,7 +1048,7 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
     });
     doppelMatches.forEach(function (m) {
       combined.push({
-        datum: m.datum, typ: "Doppel",
+        datum: m.datum, uhrzeit: m.uhrzeit, zielpunkte: m.zielpunkte, typ: "Doppel",
         nameA: m.team1A + " / " + m.team1B, nameB: m.team2A + " / " + m.team2B,
         saetzeA: m.saetzeT1, saetzeB: m.saetzeT2,
         satzErgebnisse: m.satzErgebnisse
@@ -1009,13 +1056,18 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
     });
 
     if (combined.length === 0) { list.innerHTML = '<div class="empty-state">Noch keine Matches erfasst.</div>'; return; }
-    var sorted = combined.sort(function (x, y) { return String(y.datum).localeCompare(String(x.datum)); });
+    var sorted = combined.sort(function (x, y) {
+      var kx = String(x.datum) + " " + String(x.uhrzeit || "");
+      var ky = String(y.datum) + " " + String(y.uhrzeit || "");
+      return ky.localeCompare(kx);
+    });
     sorted.forEach(function (m) {
       var aWon = Number(m.saetzeA) > Number(m.saetzeB);
       var draw = Number(m.saetzeA) === Number(m.saetzeB);
       var saetzeText = "";
       var saetzeArr = parseSaetze(m.satzErgebnisse);
       if (saetzeArr.length > 0) saetzeText = saetzeArr.map(function (s) { return s.a + ":" + s.b; }).join(", ");
+      var datumZeile = formatDatumDE(m.datum) + (m.uhrzeit ? " · " + m.uhrzeit : "") + (m.zielpunkte ? " · bis " + m.zielpunkte : "");
       var row = document.createElement("div");
       row.className = "match-row";
       row.innerHTML =
@@ -1023,7 +1075,7 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
           '<div><span class="type-tag">' + m.typ + '</span>' +
           '<span class="' + (aWon ? "winner" : "") + '">' + m.nameA + '</span> vs ' +
           '<span class="' + (!aWon && !draw ? "winner" : "") + '">' + m.nameB + '</span></div>' +
-          '<div class="match-date">' + m.datum + '</div>' +
+          '<div class="match-date">' + datumZeile + '</div>' +
           (saetzeText ? '<div class="match-sets">' + saetzeText + '</div>' : '') +
         '</div>' +
         '<div class="scoreboard-chip">' + m.saetzeA + ' : ' + m.saetzeB + '</div>';
@@ -1100,7 +1152,7 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
       row.className = "violation-entry" + (v.eingeloest ? " resolved" : "");
       row.innerHTML =
         '<div><strong>' + v.spieler + '</strong>' + (v.grund ? " · " + v.grund : "") + '</div>' +
-        '<div class="vdate">' + v.datum + (v.eingeloest ? " · eingelöst" : "") + '</div>';
+        '<div class="vdate">' + formatDatumDE(v.datum) + (v.eingeloest ? " · eingelöst" : "") + '</div>';
       list.appendChild(row);
     });
   }
