@@ -176,6 +176,7 @@ h2 {
   background: var(--surface-1);
 }
 .card-hint { font-size: 12px; color: var(--text-muted); margin: -6px 0 12px 0; line-height: 1.5; }
+.table-scroll { overflow-x: auto; }
 /* Tables */
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { text-align: left; padding: 9px 6px; }
@@ -417,14 +418,21 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
     <!-- EWIGE TABELLE -->
     <section class="view" id="view-ewige">
       <div class="card">
-        <h2>Ewige Tabelle · Ø Ballpunkte</h2>
-        <p class="card-hint">Durchschnittlich erzielte Punkte pro Spiel über die ganze Saison – Einzel und Doppel zusammen. Im Doppel zählt das Team-Ergebnis für beide Spieler individuell, ein schwächerer Partner zieht die eigene Quote nicht runter. Hinweis: Spiele bis 11 und bis 21 Punkte fließen hier gemischt in den Punkteschnitt ein – falls ihr das getrennt sehen wollt, sag Bescheid.</p>
+        <h2>Ewige Tabelle · Ballpunkte</h2>
+        <p class="card-hint">Gesamtpunkte = alle erzielten Ballpunkte über die Saison, wie eine Torstatistik. Ø/Satz und Ø/Spiel normalisieren das auf Satz- bzw. Match-Ebene. Im Doppel zählt das Team-Ergebnis für beide Spieler individuell. Hinweis: Spiele bis 11 und bis 21 Punkte fließen hier gemischt ein.</p>
+        <div class="mode-toggle" id="ewigeFilterToggle">
+          <button type="button" class="mode-btn active" data-filter="alle">Alle</button>
+          <button type="button" class="mode-btn" data-filter="einzel">Einzel</button>
+          <button type="button" class="mode-btn" data-filter="doppel">Doppel</button>
+        </div>
+        <div class="table-scroll">
         <table>
           <thead>
-            <tr><th>Platz</th><th>Spieler</th><th class="num">Sp.</th><th class="num">Siege</th><th class="num">Ø eigene</th><th class="num">Ø Gegner</th><th class="num">Ø Diff.</th></tr>
+            <tr><th>Platz</th><th>Spieler</th><th class="num">Sp.</th><th class="num">Siege</th><th class="num">Ges.</th><th class="num">Ø/Satz</th><th class="num">Ø/Sp.</th><th class="num">Diff.</th></tr>
           </thead>
           <tbody id="ewigeBody"></tbody>
         </table>
+        </div>
       </div>
     </section>
 
@@ -721,43 +729,49 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
   // ---------- Derived: Ewige Tabelle (Einzel + Doppel kombiniert) ----------
   // Im Doppel wird jedem der beiden Teamspieler das TEAM-Ergebnis individuell
   // gutgeschrieben - ein schwächerer Partner zieht die eigene Quote so nicht runter.
-  function computeEwigeTabelle() {
+  function computeEwigeTabelle(filter) {
+    filter = filter || "alle";
     var stats = {};
-    players.forEach(function (p) { stats[p.name] = { player: p, spiele: 0, siege: 0, eigenePkt: 0, gegnerPkt: 0, spieleEinzel: 0, spieleDoppel: 0 }; });
+    players.forEach(function (p) { stats[p.name] = { player: p, spiele: 0, siege: 0, eigenePkt: 0, gegnerPkt: 0, gesamtSaetze: 0 }; });
 
-    einzelMatches.forEach(function (m) {
-      if (!stats[m.spielerA] || !stats[m.spielerB]) return;
-      var saetze = parseSaetze(m.satzErgebnisse);
-      if (saetze.length === 0) return;
-      var derived = deriveFromSaetze(saetze);
-      stats[m.spielerA].spiele++; stats[m.spielerA].spieleEinzel++; stats[m.spielerA].eigenePkt += derived.ptsA; stats[m.spielerA].gegnerPkt += derived.ptsB;
-      stats[m.spielerB].spiele++; stats[m.spielerB].spieleEinzel++; stats[m.spielerB].eigenePkt += derived.ptsB; stats[m.spielerB].gegnerPkt += derived.ptsA;
-      if (derived.setsA > derived.setsB) stats[m.spielerA].siege++;
-      else if (derived.setsB > derived.setsA) stats[m.spielerB].siege++;
-    });
+    if (filter !== "doppel") {
+      einzelMatches.forEach(function (m) {
+        if (!stats[m.spielerA] || !stats[m.spielerB]) return;
+        var saetze = parseSaetze(m.satzErgebnisse);
+        if (saetze.length === 0) return;
+        var derived = deriveFromSaetze(saetze);
+        stats[m.spielerA].spiele++; stats[m.spielerA].gesamtSaetze += saetze.length; stats[m.spielerA].eigenePkt += derived.ptsA; stats[m.spielerA].gegnerPkt += derived.ptsB;
+        stats[m.spielerB].spiele++; stats[m.spielerB].gesamtSaetze += saetze.length; stats[m.spielerB].eigenePkt += derived.ptsB; stats[m.spielerB].gegnerPkt += derived.ptsA;
+        if (derived.setsA > derived.setsB) stats[m.spielerA].siege++;
+        else if (derived.setsB > derived.setsA) stats[m.spielerB].siege++;
+      });
+    }
 
-    doppelMatches.forEach(function (m) {
-      if (!stats[m.team1A] || !stats[m.team1B] || !stats[m.team2A] || !stats[m.team2B]) return;
-      var saetze = parseSaetze(m.satzErgebnisse);
-      if (saetze.length === 0) return;
-      var derived = deriveFromSaetze(saetze); // a = Team1, b = Team2
-      [m.team1A, m.team1B].forEach(function (name) {
-        stats[name].spiele++; stats[name].spieleDoppel++; stats[name].eigenePkt += derived.ptsA; stats[name].gegnerPkt += derived.ptsB;
-        if (derived.setsA > derived.setsB) stats[name].siege++;
+    if (filter !== "einzel") {
+      doppelMatches.forEach(function (m) {
+        if (!stats[m.team1A] || !stats[m.team1B] || !stats[m.team2A] || !stats[m.team2B]) return;
+        var saetze = parseSaetze(m.satzErgebnisse);
+        if (saetze.length === 0) return;
+        var derived = deriveFromSaetze(saetze); // a = Team1, b = Team2
+        [m.team1A, m.team1B].forEach(function (name) {
+          stats[name].spiele++; stats[name].gesamtSaetze += saetze.length; stats[name].eigenePkt += derived.ptsA; stats[name].gegnerPkt += derived.ptsB;
+          if (derived.setsA > derived.setsB) stats[name].siege++;
+        });
+        [m.team2A, m.team2B].forEach(function (name) {
+          stats[name].spiele++; stats[name].gesamtSaetze += saetze.length; stats[name].eigenePkt += derived.ptsB; stats[name].gegnerPkt += derived.ptsA;
+          if (derived.setsB > derived.setsA) stats[name].siege++;
+        });
       });
-      [m.team2A, m.team2B].forEach(function (name) {
-        stats[name].spiele++; stats[name].spieleDoppel++; stats[name].eigenePkt += derived.ptsB; stats[name].gegnerPkt += derived.ptsA;
-        if (derived.setsB > derived.setsA) stats[name].siege++;
-      });
-    });
+    }
 
     var arr = Object.keys(stats).map(function (k) { return stats[k]; });
     arr.forEach(function (s) {
       s.avgEigen = s.spiele > 0 ? s.eigenePkt / s.spiele : 0;
+      s.avgProSatz = s.gesamtSaetze > 0 ? s.eigenePkt / s.gesamtSaetze : 0;
       s.avgGegner = s.spiele > 0 ? s.gegnerPkt / s.spiele : 0;
       s.avgDiff = s.avgEigen - s.avgGegner;
     });
-    arr.sort(function (x, y) { return y.avgEigen - x.avgEigen; });
+    arr.sort(function (x, y) { return y.eigenePkt - x.eigenePkt; });
     return arr;
   }
 
@@ -801,12 +815,14 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
     });
   }
 
+  var currentEwigeFilter = "alle";
+
   function renderEwigeTabelle() {
-    var arr = computeEwigeTabelle();
+    var arr = computeEwigeTabelle(currentEwigeFilter);
     var tbody = document.getElementById("ewigeBody");
     tbody.innerHTML = "";
     if (arr.every(function (s) { return s.spiele === 0; })) {
-      tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state">Noch keine Matches mit Satzergebnissen erfasst.</div></td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state">Noch keine Matches in dieser Ansicht erfasst.</div></td></tr>';
       return;
     }
     arr.forEach(function (s, idx) {
@@ -816,12 +832,22 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
         '<td><span class="player-dot" style="background:' + s.player.color + '"></span>' + s.player.name + '</td>' +
         '<td class="num">' + s.spiele + '</td>' +
         '<td class="num">' + s.siege + '</td>' +
+        '<td class="num">' + s.eigenePkt + '</td>' +
+        '<td class="num">' + s.avgProSatz.toFixed(1) + '</td>' +
         '<td class="num">' + s.avgEigen.toFixed(1) + '</td>' +
-        '<td class="num">' + s.avgGegner.toFixed(1) + '</td>' +
         '<td class="num">' + (s.avgDiff > 0 ? "+" : "") + s.avgDiff.toFixed(1) + '</td>';
       tbody.appendChild(tr);
     });
   }
+
+  document.querySelectorAll("#ewigeFilterToggle .mode-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      currentEwigeFilter = btn.dataset.filter;
+      document.querySelectorAll("#ewigeFilterToggle .mode-btn").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      renderEwigeTabelle();
+    });
+  });
 
   function renderChart() {
     var standings = computeStandings();
