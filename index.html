@@ -6,62 +6,63 @@
 <title>Tischtennis Liga 2026</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 .viz-root {
   color-scheme: light;
+  color: var(--text-primary);
   --surface-1: #ffffff;
-  --surface-2: #f2f7f4;
+  --surface-2: #eef4f0;
   --page-plane: #eaf3ee;
-  --text-primary: #10241c;
-  --text-secondary: #3f5c4e;
-  --text-muted: #7c9a8e;
+  --text-primary: #0d1f17;
+  --text-secondary: #2f4a3c;
+  --text-muted: #5a7568;
   --gridline: #d8e6de;
   --baseline: #b7cec2;
-  --border: rgba(16,36,28,0.12);
-  --success: #1b8a55;
-  --critical: #d6432e;
-  --accent: #ff6b35;   /* Ball-Orange - Primäraktion */
-  --gold: #f4a300;     /* Bier / X-Karten Akzent */
-  --series-1: #2e86ab; /* Adi */
-  --series-2: #ff6b35; /* Julius */
-  --series-3: #06a77d; /* Benny */
-  --series-4: #d69e2e; /* Ricky */
-  --font-display: 'Anton', system-ui, sans-serif;
+  --border: rgba(16,36,28,0.14);
+  --success: #0f7a48;
+  --critical: #c53a20;
+  --accent: #e85a25;   /* Ball-Orange - Primäraktion */
+  --gold: #c47f00;     /* Bier / X-Karten Akzent */
+  --series-1: #1f6f96; /* Adi */
+  --series-2: #e85a25; /* Julius */
+  --series-3: #067a5f; /* Benny */
+  --series-4: #b3790a; /* Ricky */
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'Space Mono', ui-monospace, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) .viz-root {
     color-scheme: dark;
-    --surface-1: #142a20;
-    --surface-2: #0f2018;
-    --page-plane: #0b1712;
-    --text-primary: #f5f7f3;
-    --text-secondary: #b9c9c0;
-    --text-muted: #7c9a8e;
-    --gridline: #1f3a2e;
-    --baseline: #2c4d3c;
-    --border: rgba(245,247,243,0.12);
-    --success: #3ecf8e;
-    --critical: #ff6b6b;
+    --surface-1: #163023;
+    --surface-2: #102419;
+    --page-plane: #0a1712;
+    --text-primary: #f7faf8;
+    --text-secondary: #c3d4c9;
+    --text-muted: #92ab9c;
+    --gridline: #23422f;
+    --baseline: #2f5540;
+    --border: rgba(247,250,248,0.14);
+    --success: #4fd699;
+    --critical: #ff8368;
     --accent: #ff7a48;
     --gold: #ffc233;
   }
 }
 :root[data-theme="dark"] .viz-root {
   color-scheme: dark;
-  --surface-1: #142a20;
-  --surface-2: #0f2018;
-  --page-plane: #0b1712;
-  --text-primary: #f5f7f3;
-  --text-secondary: #b9c9c0;
-  --text-muted: #7c9a8e;
-  --gridline: #1f3a2e;
-  --baseline: #2c4d3c;
-  --border: rgba(245,247,243,0.12);
-  --success: #3ecf8e;
-  --critical: #ff6b6b;
+  --surface-1: #163023;
+  --surface-2: #102419;
+  --page-plane: #0a1712;
+  --text-primary: #f7faf8;
+  --text-secondary: #c3d4c9;
+  --text-muted: #92ab9c;
+  --gridline: #23422f;
+  --baseline: #2f5540;
+  --border: rgba(247,250,248,0.14);
+  --success: #4fd699;
+  --critical: #ff8368;
   --accent: #ff7a48;
   --gold: #ffc233;
 }
@@ -88,8 +89,8 @@ header {
 }
 header h1 {
   font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: 0.01em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   font-size: 26px;
   margin: 0 0 4px 0;
   text-transform: uppercase;
@@ -161,9 +162,9 @@ main { padding: 16px 20px 40px 20px; flex: 1; }
 .view.active { display: block; }
 h2 {
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.005em;
   font-size: 16px;
   margin: 0 0 12px 0;
   color: var(--text-primary);
@@ -178,8 +179,8 @@ h2 {
 .card-hint { font-size: 12px; color: var(--text-muted); margin: -6px 0 12px 0; line-height: 1.5; }
 .table-scroll { overflow-x: auto; }
 /* Tables */
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th, td { text-align: left; padding: 9px 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--text-primary); }
+th, td { text-align: left; padding: 9px 6px; color: var(--text-primary); }
 thead th {
   color: var(--text-muted);
   font-weight: 600;
@@ -190,7 +191,7 @@ thead th {
 }
 tbody tr { border-bottom: 1px solid var(--gridline); }
 tbody tr:last-child { border-bottom: none; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-mono); color: var(--text-primary); }
 .rank-badge {
   display: inline-flex;
   align-items: center;
@@ -274,7 +275,7 @@ select, input[type="number"], input[type="text"] {
 .team-row select { flex: 1; }
 .type-tag {
   font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
-  padding: 2px 7px; border-radius: 5px; background: var(--surface-2); color: var(--text-muted); margin-right: 6px;
+  padding: 2px 7px; border-radius: 5px; background: var(--surface-2); color: var(--text-secondary); margin-right: 6px;
 }
 .date-time-row { display: flex; gap: 10px; margin-top: 12px; }
 .date-time-row > div { flex: 1; }
@@ -340,8 +341,8 @@ button.secondary.gold-btn { border-color: var(--gold); color: var(--gold); }
 .status-pill {
   margin-left: auto;
   font-size: 11px;
-  color: var(--success);
-  background: rgba(27,138,85,0.14);
+  color: #ffffff;
+  background: var(--success);
   padding: 3px 8px;
   border-radius: 999px;
   font-weight: 600;
@@ -406,12 +407,14 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
       </div>
       <div class="card">
         <h2>Tabelle</h2>
+        <div class="table-scroll">
         <table>
           <thead>
-            <tr><th>Platz</th><th>Spieler</th><th class="num">Sp.</th><th class="num">Siege</th><th class="num">Satz-Diff</th><th class="num">Punkte</th></tr>
+            <tr><th>Platz</th><th>Spieler</th><th class="num">Sp.</th><th class="num">Siege</th><th class="num">Satz-Diff</th><th class="num">Punkte</th><th class="num">Ges.</th><th class="num">Ø/Satz</th></tr>
           </thead>
           <tbody id="ranglisteBody"></tbody>
         </table>
+        </div>
       </div>
     </section>
 
@@ -707,17 +710,24 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
   // ---------- Derived: Rangliste (nur Einzel) ----------
   function computeStandings() {
     var stats = {};
-    players.forEach(function (p) { stats[p.name] = { player: p, spiele: 0, siege: 0, satzDiff: 0, punkte: 0 }; });
+    players.forEach(function (p) { stats[p.name] = { player: p, spiele: 0, siege: 0, satzDiff: 0, punkte: 0, eigenePkt: 0, gesamtSaetze: 0 }; });
     einzelMatches.forEach(function (m) {
       if (!stats[m.spielerA] || !stats[m.spielerB]) return;
       var sa = Number(m.saetzeA), sb = Number(m.saetzeB);
+      var saetze = parseSaetze(m.satzErgebnisse);
+      var derived = deriveFromSaetze(saetze);
       stats[m.spielerA].spiele++; stats[m.spielerB].spiele++;
       stats[m.spielerA].satzDiff += (sa - sb);
       stats[m.spielerB].satzDiff += (sb - sa);
       if (sa > sb) { stats[m.spielerA].siege++; stats[m.spielerA].punkte += 3; }
       else if (sb > sa) { stats[m.spielerB].siege++; stats[m.spielerB].punkte += 3; }
+      if (saetze.length > 0) {
+        stats[m.spielerA].eigenePkt += derived.ptsA; stats[m.spielerA].gesamtSaetze += saetze.length;
+        stats[m.spielerB].eigenePkt += derived.ptsB; stats[m.spielerB].gesamtSaetze += saetze.length;
+      }
     });
     var arr = Object.keys(stats).map(function (k) { return stats[k]; });
+    arr.forEach(function (s) { s.avgProSatz = s.gesamtSaetze > 0 ? s.eigenePkt / s.gesamtSaetze : 0; });
     arr.sort(function (x, y) {
       if (y.punkte !== x.punkte) return y.punkte - x.punkte;
       if (y.satzDiff !== x.satzDiff) return y.satzDiff - x.satzDiff;
@@ -810,7 +820,9 @@ footer { padding: 12px 20px 24px 20px; font-size: 11px; color: var(--text-muted)
         '<td class="num">' + s.spiele + '</td>' +
         '<td class="num">' + s.siege + '</td>' +
         '<td class="num">' + (s.satzDiff > 0 ? "+" + s.satzDiff : s.satzDiff) + '</td>' +
-        '<td class="num">' + s.punkte + '</td>';
+        '<td class="num">' + s.punkte + '</td>' +
+        '<td class="num">' + s.eigenePkt + '</td>' +
+        '<td class="num">' + s.avgProSatz.toFixed(1) + '</td>';
       tbody.appendChild(tr);
     });
   }
